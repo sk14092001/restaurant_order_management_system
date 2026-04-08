@@ -1,0 +1,18 @@
+package com.restaurantordermanagementsystem.roms.entity;
+import jakarta.persistence.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@Entity
+public class Category {
+
+    @Id
+    @GeneratedValue
+    private UUID id;
+
+    private String name;
+
+    @ManyToMany(mappedBy = "categories")
+    private List<Restaurant> restaurants;
+}
