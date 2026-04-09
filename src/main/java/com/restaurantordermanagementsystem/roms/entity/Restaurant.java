@@ -1,10 +1,12 @@
 package com.restaurantordermanagementsystem.roms.entity;
 import jakarta.persistence.*;
+import lombok.Data;
 
 import java.util.List;
 import java.util.UUID;
 
 @Entity
+@Data
 public class Restaurant {
 
     @Id
@@ -22,4 +24,7 @@ public class Restaurant {
             inverseJoinColumns = @JoinColumn(name = "category_id")
     )
     private List<Category> categories;
+
+    @OneToMany(mappedBy = "restaurant")
+    private List<Order> orders;
 }
