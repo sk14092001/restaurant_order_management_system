@@ -13,12 +13,18 @@ import com.restaurantordermanagementsystem.roms.repository.DishRepository;
 import com.restaurantordermanagementsystem.roms.repository.OrderRepository;
 import com.restaurantordermanagementsystem.roms.repository.UserRepository;
 import com.restaurantordermanagementsystem.roms.service.OrderService;
+import com.stripe.Stripe;
+import com.stripe.exception.StripeException;
+import com.stripe.model.checkout.Session;
+import com.stripe.param.checkout.SessionCreateParams;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -28,6 +34,18 @@ public class OrderServiceImpl implements OrderService {
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
     private final DishRepository dishRepository;
+    
+    @Value("${stripe.public-key}")
+    private String stripePublicKey;
+    
+    @Value("${stripe.secret-key}")
+    private String stripeSecretKey;
+    
+    @Value("${stripe.success-url:http://localhost:3000/payment-success}")
+    private String successUrl;
+    
+    @Value("${stripe.cancel-url:http://localhost:3000/payment-cancel}")
+    private String cancelUrl;
 
     @Autowired
     public OrderServiceImpl(OrderRepository orderRepository,
@@ -41,8 +59,8 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public OrderResponseDTO createOrder(OrderRequestDTO request) {
-        User user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> new ResourceNotFoundException("User", "id", request.getUserId()));
+//        User user = userRepository.findById(request.getUserId())
+//                .orElseThrow(() -> new ResourceNotFoundException("User", "id", request.getUserId()));
 
         List<Dish> dishes = dishRepository.findAllByIdIn(request.getDishIds());
 
@@ -70,7 +88,7 @@ public class OrderServiceImpl implements OrderService {
         Restaurant restaurant = dishes.get(0).getRestaurant();
 
         Order order = new Order();
-        order.setUser(user);
+        order.setUser(null);
         order.setRestaurant(restaurant);
         order.setDishes(dishes);
         order.setTotalPrice(totalPrice);
@@ -94,10 +112,81 @@ public class OrderServiceImpl implements OrderService {
             dto.setRestaurantId(order.getRestaurant().getId());
         }
         
-        dto.setDishIds(order.getDishes().stream().map(Dish::getId).collect(Collectors.toList()));
+        dto.setDishIds(order.getDishes().stream().map(Dish::getName).collect(Collectors.toList()));
         dto.setTotalPrice(order.getTotalPrice());
         dto.setPaymentStatus(order.getPaymentStatus());
         dto.setCreatedAt(order.getCreatedAt());
         return dto;
+    }
+
+    @Override
+    @Transactional
+    public Map<String, String> processPayment(UUID orderId) {
+
+        // Set Stripe API Key
+        Stripe.apiKey = stripeSecretKey;
+
+        // Fetch order from database
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Order", "id", orderId));
+
+        if (order.getPaymentStatus() == PaymentStatus.PAID) {
+            throw new IllegalStateException("Order is already paid.");
+        }
+
+        try {
+            // Product Data
+            SessionCreateParams.LineItem.PriceData.ProductData productData =
+                    SessionCreateParams.LineItem.PriceData.ProductData.builder()
+                            .setName("Restaurant Order #" + order.getId())
+                            .setDescription("Payment for food order")
+                            .build();
+
+            // Price Data (Amount in Paise)
+            SessionCreateParams.LineItem.PriceData priceData =
+                    SessionCreateParams.LineItem.PriceData.builder()
+                            .setCurrency("inr")
+                            .setUnitAmount((long) (order.getTotalPrice() * 100))
+                            .setProductData(productData)
+                            .build();
+
+            // Line Item
+            SessionCreateParams.LineItem lineItem =
+                    SessionCreateParams.LineItem.builder()
+                            .setQuantity(1L)
+                            .setPriceData(priceData)
+                            .build();
+
+            // Checkout Session Parameters
+            SessionCreateParams params =
+                    SessionCreateParams.builder()
+                            .setMode(SessionCreateParams.Mode.PAYMENT)
+                            .setSuccessUrl(successUrl)
+                            .setCancelUrl(cancelUrl)
+                            .addLineItem(lineItem)
+                            .putMetadata("orderId", order.getId().toString())
+                            .build();
+
+            // Create Checkout Session
+            Session session = Session.create(params);
+
+            // Save Payment Intent ID for tracking
+            order.setStripePaymentIntentId(session.getPaymentIntent());
+            orderRepository.save(order);
+
+            // Return Checkout URL
+            return Map.of(
+                    "checkoutUrl", session.getUrl(),
+                    "sessionId", session.getId(),
+                    "orderId", orderId.toString(),
+                    "amount", String.valueOf(order.getTotalPrice()),
+                    "currency", "INR",
+                    "status", "PENDING"
+            );
+
+        } catch (StripeException e) {
+            throw new RuntimeException("Stripe Checkout Session creation failed: " + e.getMessage(), e);
+        }
     }
 }

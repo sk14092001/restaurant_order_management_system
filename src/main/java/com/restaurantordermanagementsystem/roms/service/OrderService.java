@@ -3,6 +3,11 @@ package com.restaurantordermanagementsystem.roms.service;
 import com.restaurantordermanagementsystem.roms.dto.OrderRequestDTO;
 import com.restaurantordermanagementsystem.roms.dto.OrderResponseDTO;
 
+import java.util.Map;
+import java.util.UUID;
+
 public interface OrderService {
     OrderResponseDTO createOrder(OrderRequestDTO request);
+    
+    Map<String, String> processPayment(UUID orderId);
 }

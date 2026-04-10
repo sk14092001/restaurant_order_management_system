@@ -10,7 +10,7 @@ public class OrderResponseDTO {
     private UUID id;
     private UUID userId;
     private UUID restaurantId;
-    private List<UUID> dishIds;
+    private List<String> dishIds;
     private Double totalPrice;
     private PaymentStatus paymentStatus;
     private LocalDateTime createdAt;
@@ -42,11 +42,11 @@ public class OrderResponseDTO {
         this.restaurantId = restaurantId;
     }
 
-    public List<UUID> getDishIds() {
+    public List<String> getDishIds() {
         return dishIds;
     }
 
-    public void setDishIds(List<UUID> dishIds) {
+    public void setDishIds(List<String> dishIds) {
         this.dishIds = dishIds;
     }
 

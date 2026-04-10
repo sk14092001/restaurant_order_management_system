@@ -22,9 +22,14 @@ public class Order {
 
     private double totalPrice;
 
+    @Enumerated(EnumType.STRING)
     private PaymentStatus paymentStatus;
 
+    private String razorpayPaymentId;
+
     private LocalDateTime createdAt;
+
+    private String stripePaymentIntentId;
 
     @ManyToOne
     @JoinColumn(name = "restaurant_id")
