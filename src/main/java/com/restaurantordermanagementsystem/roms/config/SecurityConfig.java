@@ -37,19 +37,17 @@ public class SecurityConfig {
                                         "/swagger-ui.html",
                                         "/webjars/**",
                                         "/roles",
-                                        "/favicon.ico",
-                               "/payment-success"
+                                        "/favicon.ico"
                                 ).permitAll()
+                               // Allow Stripe Webhook Endpoint
+                               .requestMatchers(HttpMethod.POST, "/api/stripe/webhook").permitAll()
                                 .requestMatchers(
                                         "/auth/**",
                                         "/users/**",
                                         "/roles/**"
                                 ).permitAll()
-//                        .requestMatchers("/developer/**").hasRole("DEVELOPER")
-//                        .requestMatchers("/tl/**").hasRole("TL")
-//                        .requestMatchers("/manager/**").hasRole("MANAGER")
-//                        .requestMatchers("/shareholder/**").hasRole("SHAREHOLDER")
-//                        .requestMatchers("/head/**").hasRole("HEAD")
+                               .requestMatchers(HttpMethod.POST, "/api/stripe/webhook").permitAll()
+                               .requestMatchers("/payment-success", "/payment-cancel").permitAll()
                                .requestMatchers(HttpMethod.GET, "/api/products/{id}")
                                .hasRole("HEAD")
                        .anyRequest().authenticated()

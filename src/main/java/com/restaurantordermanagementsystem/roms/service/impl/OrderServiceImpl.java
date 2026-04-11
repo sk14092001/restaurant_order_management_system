@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -29,6 +30,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
@@ -127,6 +129,23 @@ public class OrderServiceImpl implements OrderService {
         dto.setPaymentStatus(order.getPaymentStatus());
         dto.setCreatedAt(order.getCreatedAt());
         return dto;
+    }
+
+    @Override
+    @Transactional
+    public void confirmOrderPayment(String orderId, String paymentIntentId) {
+        Order order = orderRepository.findById(UUID.fromString(orderId))
+                .orElseThrow(() -> new ResourceNotFoundException("Order", "id", orderId));
+
+        // Only update if not already paid
+        if (order.getPaymentStatus() != PaymentStatus.PAID) {
+            order.setPaymentStatus(PaymentStatus.PAID);
+            order.setStripePaymentIntentId(paymentIntentId);
+            orderRepository.save(order);
+            log.info("✅ Order {} marked as PAID successfully", orderId);
+        } else {
+            log.warn("⚠️ Order {} is already PAID, ignoring duplicate webhook", orderId);
+        }
     }
 
     @Override

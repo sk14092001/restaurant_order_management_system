@@ -10,4 +10,6 @@ public interface OrderService {
     OrderResponseDTO createOrder(OrderRequestDTO request);
     
     Map<String, String> processPayment(UUID orderId);
+    
+    void confirmOrderPayment(String orderId, String paymentIntentId);
 }
