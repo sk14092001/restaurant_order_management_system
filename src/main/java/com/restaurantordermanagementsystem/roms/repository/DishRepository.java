@@ -14,5 +14,8 @@ public interface DishRepository extends JpaRepository<Dish, UUID> {
     @EntityGraph(attributePaths = {"category"})
     List<Dish> findByRestaurantId(UUID restaurantId);
     
+    @EntityGraph(attributePaths = {"category"})
+    List<Dish> findByRestaurantIdAndCategoryId(UUID restaurantId, UUID categoryId);
+    
     List<Dish> findAllByIdIn(List<UUID> ids);
 }

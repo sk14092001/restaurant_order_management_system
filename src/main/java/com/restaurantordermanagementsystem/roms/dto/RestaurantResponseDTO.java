@@ -8,6 +8,7 @@ public class RestaurantResponseDTO {
 
     private UUID id;
     private String name;
+
     private String location;
     private String coverImage;
     private List<CategoryResponseDTO> categories = new ArrayList<>();

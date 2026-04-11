@@ -54,4 +54,10 @@ public class DishController {
         List<DishResponseDTO> dishes = dishService.getDishesByRestaurantId(id);
         return ResponseEntity.ok(dishes);
     }
+
+    @GetMapping("/{id}/cat/{categoryId}")
+    public ResponseEntity<List<DishResponseDTO>> getDishesByRestaurantIdwithcaraory(@PathVariable UUID id, @PathVariable UUID categoryId) {
+        List<DishResponseDTO> dishes = dishService.getDishesByRestaurantIdAndCategoryId(id, categoryId);
+        return ResponseEntity.ok(dishes);
+    }
 }

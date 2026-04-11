@@ -13,4 +13,6 @@ public interface DishService {
     List<DishResponseDTO> addDishes(UUID restaurantId, List<DishRequestDTO> dishRequests, List<MultipartFile> images);
     
     List<DishResponseDTO> getDishesByRestaurantId(UUID restaurantId);
+    
+    List<DishResponseDTO> getDishesByRestaurantIdAndCategoryId(UUID restaurantId, UUID categoryId);
 }

@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class RestaurantServiceImpl implements RestaurantService {
@@ -70,7 +71,7 @@ public class RestaurantServiceImpl implements RestaurantService {
 
     @Override
     @Transactional
-    public Restaurant addCategoryToRestaurant(UUID restaurantId, UUID categoryId) {
+    public RestaurantResponseDTO addCategoryToRestaurant(UUID restaurantId, UUID categoryId) {
         Restaurant restaurant = restaurantRepository.findById(restaurantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Restaurant", "id", restaurantId));
 
@@ -85,7 +86,17 @@ public class RestaurantServiceImpl implements RestaurantService {
         }
 
         restaurant.getCategories().add(category);
-        return restaurantRepository.save(restaurant);
+        Restaurant savedRestaurant = restaurantRepository.save(restaurant);
+        
+        // Return only the currently added category
+        RestaurantResponseDTO response = new RestaurantResponseDTO();
+        response.setId(savedRestaurant.getId());
+        response.setName(savedRestaurant.getName());
+        response.setLocation(savedRestaurant.getLocation());
+        response.setCoverImage(savedRestaurant.getCoverImage());
+        response.setCategories(List.of(new CategoryResponseDTO(category.getId(), category.getName())));
+        
+        return response;
     }
 
     @Override
@@ -93,7 +104,18 @@ public class RestaurantServiceImpl implements RestaurantService {
         return restaurantRepository.findAll()
                 .stream()
                 .map(this::mapToRestaurantResponseDTO)
-                .toList();
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<RestaurantResponseDTO> getRestaurantsPaginated(int pageNo, int pageSize) {
+        org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest
+                .of(pageNo - 1, pageSize);
+        
+        return restaurantRepository.findAll(pageable)
+                .stream()
+                .map(this::mapToRestaurantResponseDTO)
+                .collect(Collectors.toList());
     }
 
     private RestaurantResponseDTO mapToRestaurantResponseDTO(Restaurant restaurant) {

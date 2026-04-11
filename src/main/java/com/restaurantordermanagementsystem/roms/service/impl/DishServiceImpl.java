@@ -104,6 +104,20 @@ public class DishServiceImpl implements DishService {
     }
 
     @Override
+    public List<DishResponseDTO> getDishesByRestaurantIdAndCategoryId(UUID restaurantId, UUID categoryId) {
+        restaurantRepository.findById(restaurantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Restaurant", "id", restaurantId));
+        
+        categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new ResourceNotFoundException("Category", "id", categoryId));
+
+        return dishRepository.findByRestaurantIdAndCategoryId(restaurantId, categoryId)
+                .stream()
+                .map(this::mapToResponseDTO)
+                .toList();
+    }
+
+    @Override
     @Transactional
     public List<DishResponseDTO> addDishes(UUID restaurantId, List<DishRequestDTO> dishRequests, List<MultipartFile> images) {
         Restaurant restaurant = restaurantRepository.findById(restaurantId)

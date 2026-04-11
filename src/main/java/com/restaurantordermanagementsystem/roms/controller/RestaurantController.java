@@ -31,14 +31,23 @@ public class RestaurantController {
     }
 
     @PostMapping("/{id}/categories/{categoryId}")
-    public ResponseEntity<Restaurant> addCategoryToRestaurant(@PathVariable UUID id, @PathVariable UUID categoryId) {
-        Restaurant updatedRestaurant = restaurantService.addCategoryToRestaurant(id, categoryId);
+    public ResponseEntity<RestaurantResponseDTO> addCategoryToRestaurant(@PathVariable UUID id, @PathVariable UUID categoryId) {
+        RestaurantResponseDTO updatedRestaurant = restaurantService.addCategoryToRestaurant(id, categoryId);
         return new ResponseEntity<>(updatedRestaurant, HttpStatus.OK);
     }
 
-    @GetMapping
+    @GetMapping()
     public ResponseEntity<List<RestaurantResponseDTO>> getAllRestaurants() {
         List<RestaurantResponseDTO> restaurants = restaurantService.getAllRestaurants();
+        return ResponseEntity.ok(restaurants);
+    }
+
+    @GetMapping("pagination")
+    public ResponseEntity<List<RestaurantResponseDTO>> getPageRestaurants(
+            @RequestParam(required = false,defaultValue = "1") int pageNo,
+            @RequestParam(required = false,defaultValue = "5") int pageSize) {
+
+        List<RestaurantResponseDTO> restaurants = restaurantService.getRestaurantsPaginated(pageNo, pageSize);
         return ResponseEntity.ok(restaurants);
     }
 }

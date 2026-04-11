@@ -6,6 +6,7 @@ import com.restaurantordermanagementsystem.roms.repository.CategoryRepository;
 import com.restaurantordermanagementsystem.roms.service.CategoryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import java.util.*;
 
 @Service
 public class CategoryServiceImpl implements CategoryService {
@@ -15,6 +16,16 @@ public class CategoryServiceImpl implements CategoryService {
     @Autowired
     public CategoryServiceImpl(CategoryRepository categoryRepository) {
         this.categoryRepository = categoryRepository;
+    }
+
+    @Override
+    public List<Category> getAllCategories() {
+        List<Category> categories = categoryRepository.findAll();
+        
+        // Clear restaurants collection to prevent infinite recursion
+        categories.forEach(category -> category.setRestaurants(List.of()));
+        
+        return categories;
     }
 
     @Override

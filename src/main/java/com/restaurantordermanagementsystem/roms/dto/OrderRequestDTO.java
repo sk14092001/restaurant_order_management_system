@@ -1,5 +1,6 @@
 package com.restaurantordermanagementsystem.roms.dto;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.UUID;
@@ -9,8 +10,8 @@ public class OrderRequestDTO {
     @NotNull(message = "User ID is required")
     private UUID userId;
 
-    @NotNull(message = "Dish IDs are required")
-    private List<UUID> dishIds;
+    @NotNull(message = "Order items are required")
+    private List<OrderItemDTO> items;
 
     public OrderRequestDTO() {
     }
@@ -23,11 +24,39 @@ public class OrderRequestDTO {
         this.userId = userId;
     }
 
-    public List<UUID> getDishIds() {
-        return dishIds;
+    public List<OrderItemDTO> getItems() {
+        return items;
     }
 
-    public void setDishIds(List<UUID> dishIds) {
-        this.dishIds = dishIds;
+    public void setItems(List<OrderItemDTO> items) {
+        this.items = items;
+    }
+
+    public static class OrderItemDTO {
+        
+        @NotNull(message = "Dish ID is required")
+        private UUID dishId;
+        
+        @Min(value = 1, message = "Quantity must be at least 1")
+        private int quantity;
+
+        public OrderItemDTO() {
+        }
+
+        public UUID getDishId() {
+            return dishId;
+        }
+
+        public void setDishId(UUID dishId) {
+            this.dishId = dishId;
+        }
+
+        public int getQuantity() {
+            return quantity;
+        }
+
+        public void setQuantity(int quantity) {
+            this.quantity = quantity;
+        }
     }
 }

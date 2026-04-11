@@ -41,10 +41,10 @@ public class OrderServiceImpl implements OrderService {
     @Value("${stripe.secret-key}")
     private String stripeSecretKey;
     
-    @Value("${stripe.success-url:http://localhost:3000/payment-success}")
+    @Value("${stripe.success-url:http://localhost:7000/payment-success}")
     private String successUrl;
     
-    @Value("${stripe.cancel-url:http://localhost:3000/payment-cancel}")
+    @Value("${stripe.cancel-url:http://localhost:7000/payment-cancel}")
     private String cancelUrl;
 
     @Autowired
@@ -62,11 +62,15 @@ public class OrderServiceImpl implements OrderService {
 //        User user = userRepository.findById(request.getUserId())
 //                .orElseThrow(() -> new ResourceNotFoundException("User", "id", request.getUserId()));
 
-        List<Dish> dishes = dishRepository.findAllByIdIn(request.getDishIds());
+        List<UUID> dishIds = request.getItems().stream()
+                .map(OrderRequestDTO.OrderItemDTO::getDishId)
+                .toList();
+        
+        List<Dish> dishes = dishRepository.findAllByIdIn(dishIds);
 
-        if (dishes.size() != request.getDishIds().size()) {
+        if (dishes.size() != request.getItems().size()) {
             List<UUID> foundIds = dishes.stream().map(Dish::getId).toList();
-            List<UUID> missingIds = request.getDishIds().stream()
+            List<UUID> missingIds = dishIds.stream()
                     .filter(id -> !foundIds.contains(id))
                     .toList();
             throw new ResourceNotFoundException("Dish", "id", missingIds);
@@ -80,9 +84,15 @@ public class OrderServiceImpl implements OrderService {
             throw new BadRequestException("All dishes must belong to the same restaurant");
         }
 
-        double totalPrice = dishes.stream()
-                .mapToDouble(Dish::getPrice)
-                .sum();
+        // Calculate total price with quantity
+        double totalPrice = 0.0;
+        for (OrderRequestDTO.OrderItemDTO item : request.getItems()) {
+            Dish dish = dishes.stream()
+                    .filter(d -> d.getId().equals(item.getDishId()))
+                    .findFirst()
+                    .get();
+            totalPrice += dish.getPrice() * item.getQuantity();
+        }
 
         // Get restaurant reference from first dish (already verified all are same restaurant)
         Restaurant restaurant = dishes.get(0).getRestaurant();

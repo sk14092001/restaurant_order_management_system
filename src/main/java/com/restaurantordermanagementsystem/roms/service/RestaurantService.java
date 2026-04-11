@@ -10,7 +10,9 @@ import java.util.UUID;
 public interface RestaurantService {
     Restaurant createRestaurant(RestaurantRequestDTO request);
     
-    Restaurant addCategoryToRestaurant(UUID restaurantId, UUID categoryId);
+    RestaurantResponseDTO addCategoryToRestaurant(UUID restaurantId, UUID categoryId);
     
     List<RestaurantResponseDTO> getAllRestaurants();
+    
+    List<RestaurantResponseDTO> getRestaurantsPaginated(int pageNo, int pageSize);
 }
