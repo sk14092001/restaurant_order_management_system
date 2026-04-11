@@ -34,4 +34,10 @@ public class OrderController {
         Map<String, String> checkoutSession = orderService.processPayment(id);
         return ResponseEntity.ok(checkoutSession);
     }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<OrderResponseDTO> getOrderById(@PathVariable UUID id) {
+        OrderResponseDTO order = orderService.getOrderById(id);
+        return ResponseEntity.ok(order);
+    }
 }

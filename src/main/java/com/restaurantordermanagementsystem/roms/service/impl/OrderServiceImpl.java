@@ -112,23 +112,28 @@ public class OrderServiceImpl implements OrderService {
         return mapToResponseDTO(savedOrder);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public OrderResponseDTO getOrderById(UUID orderId) {
+        Order order = orderRepository.findWithDetailsById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order","id",orderId));
+
+        return mapToResponseDTO(order);
+    }
+
     private OrderResponseDTO mapToResponseDTO(Order order) {
-        OrderResponseDTO dto = new OrderResponseDTO();
-        dto.setId(order.getId());
-        
-        if (order.getUser() != null) {
-            dto.setUserId(order.getUser().getId());
-        }
-        
-        if (order.getRestaurant() != null) {
-            dto.setRestaurantId(order.getRestaurant().getId());
-        }
-        
-        dto.setDishIds(order.getDishes().stream().map(Dish::getName).collect(Collectors.toList()));
-        dto.setTotalPrice(order.getTotalPrice());
-        dto.setPaymentStatus(order.getPaymentStatus());
-        dto.setCreatedAt(order.getCreatedAt());
-        return dto;
+        return OrderResponseDTO.builder()
+                .id(order.getId())
+                .userId(order.getUser() != null ? order.getUser().getId() : null)
+                .restaurantId(order.getRestaurant() != null ? order.getRestaurant().getId() : null)
+                .dishIds(order.getDishes()
+                        .stream()
+                        .map(Dish::getId)
+                        .collect(Collectors.toList()))
+                .totalPrice(order.getTotalPrice())
+                .paymentStatus(order.getPaymentStatus())
+                .createdAt(order.getCreatedAt())
+                .build();
     }
 
     @Override
